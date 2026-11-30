@@ -216,6 +216,7 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
     <button type="button" class="btn baixar" id="btnPdfProc">Baixar procuração (PDF)</button>
     <button type="button" class="btn baixar" id="btnPdfOrc">Baixar orçamento (PDF)</button>
     <button type="button" class="btn baixar" id="btnPdfUnico">Baixar contrato + procuração (1 PDF)</button>
+          <button type="button" class="btn baixar" id="btnDocx">Baixar contrato (.docx)</button>
     <button type="button" class="btn destaque" id="btnLimpar">Limpar</button>
   </div>
 </header>
@@ -613,7 +614,8 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
     invMarca:"", invPot:"", invQtd:"", painelMarca:"", painelWp:"", painelQtd:"", estrutura:"",
     valorTotal:"", obsOn:false, obs:"",
     assinaturaLocal:"Itaúna", foroComarca:"ITAÚNA - MG", dataAssinatura:"",
-    pags:[{forma:"", desc:"", valor:""}]
+    pags:[{forma:"", desc:"", valor:""}],
+    outroNome:false, outorgNome:"", outorgDoc:""
   };
   var S = JSON.parse(JSON.stringify(DEFAULTS));
 
@@ -1170,7 +1172,8 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
       instBairro:"instBairro", instCidade:"instCidade", instUf:"instUf",
       invMarca:"invMarca", invPot:"invPot", invQtd:"invQtd", painelMarca:"painelMarca", painelWp:"painelWp",
       painelQtd:"painelQtd", estrutura:"estrutura", valorTotal:"valorTotal", obs:"obs",
-      assinaturaLocal:"assinaturaLocal", foroComarca:"foroComarca", dataAssinatura:"dataAssinatura"
+      assinaturaLocal:"assinaturaLocal", foroComarca:"foroComarca", dataAssinatura:"dataAssinatura",
+      outroNome:"outorgNome", outroDoc:"outorgDoc"
     };
     if (map[id]) S[map[id]] = val;
   }
@@ -1202,11 +1205,134 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
     Object.keys(v).forEach(function (k) { if ($(k)) $(k).value = v[k]; });
     $("chkInstDiff").checked = !!S.instDiff;
     $("cardInst").hidden = !S.instDiff;
+    $("chkOutroNome").checked = !!S.outroNome;
+    $("cardOutroNome").hidden = !S.outroNome;
+    $("outroNome").value = S.outorgNome || "";
+    $("outroDoc").value = S.outorgDoc || "";
     $("chkObs").checked = !!S.obsOn;
     $("obsWrap").hidden = !S.obsOn;
     renderPags();
   }
 
+  /* ================= DOCX (OOXML 100% local, sem CDN) ================= */
+  var CRC_T = (function () {
+    var t = [], c, n, k;
+    for (n = 0; n < 256; n++) { c = n; for (k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[n] = c >>> 0; }
+    return t;
+  })();
+  function crc32(u8) {
+    var c = 0xFFFFFFFF, i;
+    for (i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  function zipStore(files) {
+    var enc = new TextEncoder();
+    var parts = [], central = [], offset = 0;
+    function u16(v) { return [v & 255, (v >>> 8) & 255]; }
+    function u32(v) { return [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]; }
+    files.forEach(function (f) {
+      var nameB = enc.encode(f.name), data = f.data, crc = crc32(data);
+      var lh = [].concat(u32(0x04034b50), u16(20), u16(0), u16(0), u16(0), u16(0), u32(crc), u32(data.length), u32(data.length), u16(nameB.length), u16(0));
+      parts.push(new Uint8Array(lh), nameB, data);
+      central.push({ nb: nameB, crc: crc, len: data.length, off: offset });
+      offset += lh.length + nameB.length + data.length;
+    });
+    var cdStart = offset, cdLen = 0;
+    central.forEach(function (c) {
+      var ch = [].concat(u32(0x02014b50), u16(20), u16(20), u16(0), u16(0), u16(0), u16(0), u32(c.crc), u32(c.len), u32(c.len), u16(c.nb.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(c.off));
+      parts.push(new Uint8Array(ch), c.nb);
+      cdLen += ch.length + c.nb.length;
+    });
+    parts.push(new Uint8Array([].concat(u32(0x06054b50), u16(0), u16(0), u16(files.length), u16(files.length), u32(cdLen), u32(cdStart), u16(0))));
+    return new Blob(parts, { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+  }
+  function xesc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function docRuns(el, bold, out) {
+    var kids = el.childNodes, i;
+    for (i = 0; i < kids.length; i++) {
+      var n = kids[i];
+      if (n.nodeType === 3) {
+        var tx = String(n.nodeValue || "").replace(/\s+/g, " ");
+        if (tx === " ") { if (out.length) out.push({ t: " ", b: bold }); }
+        else if (tx) out.push({ t: tx, b: bold });
+      } else if (n.nodeType === 1) {
+        if (n.tagName === "BR") { out.push({ br: true }); continue; }
+        docRuns(n, bold || n.tagName === "STRONG" || n.tagName === "B", out);
+      }
+    }
+  }
+  function docPara(runs, jc, sz) {
+    var r = "", i;
+    if (!runs || !runs.length) runs = [{ t: "", b: false }];
+    for (i = 0; i < runs.length; i++) {
+      if (runs[i].br) { r += "<w:r><w:br/></w:r>"; continue; }
+      r += "<w:r><w:rPr><w:rFonts w:ascii=\"Arial\" w:hAnsi=\"Arial\" w:cs=\"Arial\"/>" +
+        (runs[i].b ? "<w:b/>" : "") +
+        "<w:sz w:val=\"" + (sz || 24) + "\"/><w:szCs w:val=\"" + (sz || 24) + "\"/></w:rPr>" +
+        "<w:t xml:space=\"preserve\">" + xesc(runs[i].t) + "</w:t></w:r>";
+    }
+    return "<w:p><w:pPr><w:spacing w:after=\"120\" w:line=\"360\" w:lineRule=\"auto\"/>" +
+      "<w:jc w:val=\"" + (jc || "both") + "\"/></w:pPr>" + r + "</w:p>";
+  }
+  function docTable(tb) {
+    var xml = "<w:tbl><w:tblPr><w:tblW w:w=\"5000\" w:type=\"pct\"/>" +
+      "<w:tblBorders><w:top w:val=\"single\" w:sz=\"4\" w:color=\"999999\"/><w:left w:val=\"single\" w:sz=\"4\" w:color=\"999999\"/><w:bottom w:val=\"single\" w:sz=\"4\" w:color=\"999999\"/><w:right w:val=\"single\" w:sz=\"4\" w:color=\"999999\"/><w:insideH w:val=\"single\" w:sz=\"4\" w:color=\"999999\"/><w:insideV w:val=\"single\" w:sz=\"4\" w:color=\"999999\"/></w:tblBorders></w:tblPr>";
+    var trs = tb.rows, r, c;
+    for (r = 0; r < trs.length; r++) {
+      xml += "<w:tr>";
+      for (c = 0; c < trs[r].cells.length; c++) {
+        var out = [];
+        docRuns(trs[r].cells[c], false, out);
+        xml += "<w:tc><w:tcPr><w:tcW w:w=\"0\" w:type=\"auto\"/></w:tcPr>" + docPara(out, "left", 20) + "</w:tc>";
+      }
+      xml += "</w:tr>";
+    }
+    return xml + "</w:tbl>" + docPara([], "both", 24);
+  }
+  function docxFromContrato() {
+    var flows = document.querySelectorAll("#docContrato .sheet .flow");
+    var body = "", s, k;
+    for (s = 0; s < flows.length; s++) {
+      var kids = flows[s].children;
+      for (k = 0; k < kids.length; k++) {
+        var el = kids[k], tag = el.tagName, out = [];
+        if (tag === "H1" || tag === "H2") {
+          docRuns(el, true, out);
+          if (out.length) body += docPara(out, "both", 28);
+        } else if (tag === "TABLE") {
+          body += docTable(el);
+        } else if (el.classList && el.classList.contains("sigwrap")) {
+          docRuns(el, false, out);
+          body += docPara(out, "center", 24);
+        } else {
+          docRuns(el, false, out);
+          if (out.length) body += docPara(out, "both", 24);
+        }
+      }
+    }
+    var CT = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+      "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">" +
+      "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>" +
+      "<Default Extension=\"xml\" ContentType=\"application/xml\"/>" +
+      "<Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/></Types>";
+    var RELS = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+      "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" +
+      "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"word/document.xml\"/></Relationships>";
+    var DOC = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+      "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>" +
+      body +
+      "<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/>" +
+      "<w:pgMar w:top=\"1701\" w:right=\"1134\" w:bottom=\"1134\" w:left=\"1701\" w:header=\"708\" w:footer=\"708\" w:gutter=\"0\"/></w:sectPr>" +
+      "</w:body></w:document>";
+    var enc2 = new TextEncoder();
+    return zipStore([
+      { name: "[Content_Types].xml", data: enc2.encode(CT) },
+      { name: "_rels/.rels", data: enc2.encode(RELS) },
+      { name: "word/document.xml", data: enc2.encode(DOC) }
+    ]);
+  }
   /* ================= PDF ================= */
   function nomeBase() {
     var n = (S.cliNome || "").trim().replace(/\s+/g, " ");
@@ -1272,13 +1398,14 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
     var ids = ["cliNome","cliLogradouro","cliNumero","cliCompl","cliBairro","cliCidade","cliUf",
       "instLogradouro","instNumero","instCompl","instBairro","instCidade","instUf",
       "invMarca","invPot","invQtd","painelMarca","painelWp","painelQtd","estrutura",
-      "valorTotal","obs","assinaturaLocal","foroComarca","dataAssinatura"];
+      "valorTotal","obs","assinaturaLocal","foroComarca","dataAssinatura","outroNome","outroDoc"];
     ids.forEach(function (id) {
       var el = $(id);
       if (!el) return;
       el.addEventListener("input", function () {
         if (id === "valorTotal") maskMoney(el);
         if (id === "cliUf" || id === "instUf") el.value = el.value.toUpperCase().slice(0, 2);
+        if (id === "outroDoc") el.value = maskDoc(el.value);
         el.classList.remove("invalid");
         onField(id, el.value);
         render(); saver();
@@ -1310,11 +1437,39 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
       if (this.checked) $("instCep").focus();
     });
 
+    $("chkOutroNome").addEventListener("change", function () {
+      S.outroNome = this.checked;
+      $("cardOutroNome").hidden = !this.checked;
+      render(); saver();
+      if (this.checked) $("outroNome").focus();
+    });
+
     $("chkObs").addEventListener("change", function () {
       S.obsOn = this.checked;
       $("obsWrap").hidden = !this.checked;
       if (this.checked) { $("obs").value = S.obs || ""; $("obs").focus(); }
       render(); saver();
+    });
+
+    $("btnDocx").addEventListener("click", function () {
+      try {
+        var pend = validar(true);
+        atualizarStatus();
+        if (pend.length) {
+          bloquear("Faltam " + pend.length + " campo(s): " + pend.slice(0, 3).map(function (r) { return r.nome; }).join(", ") +
+            (pend.length > 3 ? "…" : "") + ". Complete os campos destacados.");
+          return;
+        }
+        var blob = docxFromContrato();
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "Contrato - " + nomeBase() + ".docx";
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+        toast("Contrato .docx gerado com sucesso.");
+      } catch (e) {
+        toast("Erro ao gerar o .docx: " + (e && e.message ? e.message : e), true);
+      }
     });
 
     $("btnAddPag").addEventListener("click", function () {
