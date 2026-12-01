@@ -412,20 +412,9 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
           <label class="f" for="assinaturaLocal">Local <span class="req">*</span></label>
           <input class="i" id="assinaturaLocal" type="text" autocomplete="off" placeholder="Itaúna">
         </div>
-        <div>
-          <label class="f" for="foroComarca">Foro da comarca <span class="req">*</span></label>
-          <input class="i" id="foroComarca" type="text" autocomplete="off" placeholder="ITAÚNA - MG">
-        </div>
         <div class="full">
           <label class="f" for="dataAssinatura">Data por extenso <span class="req">*</span></label>
           <input class="i" id="dataAssinatura" type="text" autocomplete="off" placeholder="Itaúna, 16 de novembro de 2026">
-        </div>
-        <div class="full" style="display:flex;gap:8px">
-          <button type="button" class="btn baixar wide" id="btnPdfContrato2">Gerar contrato em PDF</button>
-          <button type="button" class="btn baixar wide" id="btnPdfProc2">Gerar procuração em PDF</button>
-        </div>
-        <div class="full" style="display:flex;gap:8px">
-          <button type="button" class="btn baixar wide" id="btnPdfOrc2">Gerar orçamento em PDF</button>
         </div>
       </div>
     </section>
@@ -483,7 +472,7 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
       {t:"table_equip", s:[]},
       {t:"p", s:[[true,"2.2. Ressalvamos que, na entrega dos equipamentos, caso não esteja disponível o painel fotovoltaico da potência e/ou marca mencionada acima, o mesmo será trocado, porém mantendo a potência pico do sistema. Cabeamento CA incluso na proposta com até 15 metros de distância do ponto de conexão."]]},
       {t:"clause", s:[[false,"CLÁUSULA TERCEIRA - PREÇO"]]},
-      {t:"p", s:[[false,"3.1. O "],[true,"COMPRADOR"],[false," pagará ao "],[true,"VENDEDOR"],[false,", pela compra do kit fotovoltaico e execução do projeto, objeto deste contrato, o valor de "],[true,"{{valor_total}}"],[false,". O pagamento será efetuado conforme as condições descriminadas abaixo:"]]},
+      {t:"p", s:[[false,"3.1. O "],[true,"COMPRADOR"],[false," pagará ao "],[true,"VENDEDOR"],[false,", pela compra do kit fotovoltaico e execução do projeto, objeto deste contrato, o valor de "],[true,"{{valor_total}}"],[false," {{valor_extenso}}. O pagamento será efetuado conforme as condições descriminadas abaixo:"]]},
       {t:"table_pag", s:[]},
       {t:"obs", s:[]},
       {t:"p", s:[[false,"3.2. Os pagamentos serão efetuados através de boletos bancários, transferência bancária ou cheques e somente serão considerados válidos após a efetiva compensação e crédito na conta do "],[true,"VENDEDOR"],[false,"."]]},
@@ -555,7 +544,7 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
       {t:"p", s:[[true,"Cidade: {{cli_cidade}}"]]},
       {t:"p", s:[[true,"Engenheiro eletricista: WILLY AMORIM MAGALHÃES"]]},
       {t:"p", s:[[true,"CREA: 333371-MG"]]},
-      {t:"p", s:[[true,"Data: {{orc_data}} (proposta gerada hoje)"]]},
+      {t:"p", s:[[true,"Data: {{orc_data}}"]]},
       {t:"p", s:[[false,"Temos o prazer de apresentar este estudo de viabilidade técnica e comercial para implementação de seu sistema solar fotovoltaico conectado à rede, respeitando as normas vigentes."]]},
       {t:"h1", s:[[true,"COMPOSIÇÃO DO SISTEMA FOTOVOLTAICO"]]},
       {t:"p", s:[[false,"O sistema fotovoltaico foi dimensionado conforme os dados informados e coletados, levando em consideração o perfil de consumo energético do local em questão."]]},
@@ -613,7 +602,7 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
     instCep:"", instLogradouro:"", instNumero:"", instCompl:"", instBairro:"", instCidade:"", instUf:"",
     invMarca:"", invPot:"", invQtd:"", painelMarca:"", painelWp:"", painelQtd:"", estrutura:"",
     valorTotal:"", obsOn:false, obs:"",
-    assinaturaLocal:"Itaúna", foroComarca:"ITAÚNA - MG", dataAssinatura:"",
+    assinaturaLocal:"Itaúna", dataAssinatura:"",
     pags:[{forma:"", desc:"", valor:""}],
     outroNome:false, outorgNome:"", outorgDoc:""
   };
@@ -677,8 +666,12 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
     var n = num(v);
     if (!n) return "";
     var reais = Math.floor(n), cent = Math.round((n - reais) * 100);
-    var s = extenso(reais) + (reais === 1 ? " real" : " reais");
-    if (cent) s += " e " + extenso(cent) + (cent === 1 ? " centavo" : " centavos");
+    var miRedondo = reais >= 1000000 && reais % 1000000 === 0;
+    var miRedondo = reais >= 1000000 && reais % 1000000 === 0;
+    var s = "";
+    if (reais > 0) s = extenso(reais) + (miRedondo ? " de reais" : (reais === 1 ? " real" : " reais"));
+    if (cent) s += (s ? " e " : "") + extenso(cent) + (cent === 1 ? " centavo" : " centavos");
+    return s;
     return s;
   }
   function maskMoney(input) {
@@ -752,7 +745,7 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
       inst_uf: d ? (S.instUf || "—") : (S.cliUf || "—"),
       potencia_kwp: kwp ? dec(kwp, 2) + " kWp" : "— kWp",
       valor_total: num(S.valorTotal) ? brl(num(S.valorTotal)) : "R$ —",
-      foro_comarca: (S.foroComarca || "—").toUpperCase(),
+      foro_comarca: "ITAÚNA - MG",
       assinatura_local: S.assinaturaLocal || "—",
       data_extenso: S.dataAssinatura || dataExtenso(new Date()),
       orc_data: hojeBR(),
@@ -1034,7 +1027,6 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
       {pag:true,              ok:function(){ return S.pags.length>0 && S.pags.every(function(p){return !!p.forma;}); }, nome:"Forma de pagamento"},
       {id:"obs", cond:function(){ return !!S.obsOn; }, ok:function(){ return !!(S.obs||"").trim(); }, nome:"Texto da observação"},
       {id:"assinaturaLocal",  ok:function(){ return !!S.assinaturaLocal.trim(); },             nome:"Local"},
-      {id:"foroComarca",      ok:function(){ return !!S.foroComarca.trim(); },                 nome:"Foro da comarca"},
       {id:"dataAssinatura",   ok:function(){ return !!S.dataAssinatura.trim(); },              nome:"Data por extenso"}
     ];
     if (S.instDiff) {
@@ -1172,7 +1164,7 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
       instBairro:"instBairro", instCidade:"instCidade", instUf:"instUf",
       invMarca:"invMarca", invPot:"invPot", invQtd:"invQtd", painelMarca:"painelMarca", painelWp:"painelWp",
       painelQtd:"painelQtd", estrutura:"estrutura", valorTotal:"valorTotal", obs:"obs",
-      assinaturaLocal:"assinaturaLocal", foroComarca:"foroComarca", dataAssinatura:"dataAssinatura",
+      assinaturaLocal:"assinaturaLocal", dataAssinatura:"dataAssinatura",
       outroNome:"outorgNome", outroDoc:"outorgDoc"
     };
     if (map[id]) S[map[id]] = val;
@@ -1200,7 +1192,7 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
       instBairro:S.instBairro, instCidade:S.instCidade, instUf:S.instUf,
       invMarca:S.invMarca, invPot:S.invPot, invQtd:S.invQtd, painelMarca:S.painelMarca,
       painelWp:S.painelWp, painelQtd:S.painelQtd, estrutura:S.estrutura, valorTotal:S.valorTotal,
-      obs:S.obs, assinaturaLocal:S.assinaturaLocal, foroComarca:S.foroComarca, dataAssinatura:S.dataAssinatura
+      obs:S.obs, assinaturaLocal:S.assinaturaLocal, dataAssinatura:S.dataAssinatura
     };
     Object.keys(v).forEach(function (k) { if ($(k)) $(k).value = v[k]; });
     $("chkInstDiff").checked = !!S.instDiff;
@@ -1312,25 +1304,72 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
         }
       }
     }
-    var CT = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
-      "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">" +
-      "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>" +
-      "<Default Extension=\"xml\" ContentType=\"application/xml\"/>" +
-      "<Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/></Types>";
-    var RELS = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
-      "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" +
-      "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"word/document.xml\"/></Relationships>";
-    var DOC = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
-      "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>" +
+    function b64u8(b64) {
+      var bin = atob(b64), u = new Uint8Array(bin.length), i;
+      for (i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      return u;
+    }
+    function mediaXml(b64, cx, cy, idn, rid) {
+      return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<w:' + (idn === "hdr" ? 'hdr' : 'ftr') + ' xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+        '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>' +
+        '<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">' +
+        '<wp:extent cx="' + cx + '" cy="' + cy + '"/><wp:effectExtent l="0" t="0" r="0" b="0"/>' +
+        '<wp:docPr id="10" name="' + idn + 'Logo"/><wp:cNvGraphicFramePr/>' +
+        '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">' +
+        '<a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">' +
+        '<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">' +
+        '<pic:nvPicPr><pic:cNvPr id="10" name="' + idn + 'Logo"/><pic:cNvPicPr/></pic:nvPicPr>' +
+        '<pic:blipFill><a:blip r:embed="' + rid + '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>' +
+        '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm>' +
+        '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>' +
+        '</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p></w:' + (idn === "hdr" ? 'hdr' : 'ftr') + '>';
+    }
+    function relsXml(rid, target) {
+      return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="' + rid + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="' + target + '"/></Relationships>';
+    }
+    /* largura útil A4 em EMU (margens 3cm/2cm) — mesmas proporções do PDF */
+    var CW = 9071 * 635;
+    var hCx = CW, hCy = Math.round(CW * 176 / 763);
+    var fCx = CW, fCy = Math.round(CW * 81 / 763);
+    var HDRXML = mediaXml(HDR.split(",")[1], hCx, hCy, "hdr", "rIdHimg");
+    var FTRXML = mediaXml(FTR.split(",")[1], fCx, fCy, "ftr", "rIdFimg");
+    var CT = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+      '<Default Extension="xml" ContentType="application/xml"/>' +
+      '<Default Extension="jpeg" ContentType="image/jpeg"/>' +
+      '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+      '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>' +
+      '<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>';
+    var RELS = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>';
+    var DRELS = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rIdHdr" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>' +
+      '<Relationship Id="rIdFtr" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>';
+    var DOC = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>' +
       body +
-      "<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/>" +
-      "<w:pgMar w:top=\"1701\" w:right=\"1134\" w:bottom=\"1134\" w:left=\"1701\" w:header=\"708\" w:footer=\"708\" w:gutter=\"0\"/></w:sectPr>" +
-      "</w:body></w:document>";
+      '<w:sectPr><w:headerReference w:type="default" r:id="rIdHdr"/><w:footerReference w:type="default" r:id="rIdFtr"/>' +
+      '<w:pgSz w:w="11906" w:h="16838"/>' +
+      '<w:pgMar w:top="3118" w:right="1134" w:bottom="1701" w:left="1701" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr>' +
+      '</w:body></w:document>';
     var enc2 = new TextEncoder();
     return zipStore([
       { name: "[Content_Types].xml", data: enc2.encode(CT) },
       { name: "_rels/.rels", data: enc2.encode(RELS) },
-      { name: "word/document.xml", data: enc2.encode(DOC) }
+      { name: "word/document.xml", data: enc2.encode(DOC) },
+      { name: "word/_rels/document.xml.rels", data: enc2.encode(DRELS) },
+      { name: "word/header1.xml", data: enc2.encode(HDRXML) },
+      { name: "word/footer1.xml", data: enc2.encode(FTRXML) },
+      { name: "word/_rels/header1.xml.rels", data: enc2.encode(relsXml("rIdHimg", "media/header.jpeg")) },
+      { name: "word/_rels/footer1.xml.rels", data: enc2.encode(relsXml("rIdFimg", "media/footer.jpeg")) },
+      { name: "word/media/header.jpeg", data: b64u8(HDR.split(",")[1]) },
+      { name: "word/media/footer.jpeg", data: b64u8(FTR.split(",")[1]) }
     ]);
   }
   /* ================= PDF ================= */
@@ -1398,7 +1437,7 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
     var ids = ["cliNome","cliLogradouro","cliNumero","cliCompl","cliBairro","cliCidade","cliUf",
       "instLogradouro","instNumero","instCompl","instBairro","instCidade","instUf",
       "invMarca","invPot","invQtd","painelMarca","painelWp","painelQtd","estrutura",
-      "valorTotal","obs","assinaturaLocal","foroComarca","dataAssinatura","outroNome","outroDoc"];
+      "valorTotal","obs","assinaturaLocal","dataAssinatura","outroNome","outroDoc"];
     ids.forEach(function (id) {
       var el = $(id);
       if (!el) return;
@@ -1485,14 +1524,14 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
         }
       };
     }
-    ["btnPdfContrato","btnPdfContrato2"].forEach(function (id) {
+    ["btnPdfContrato"].forEach(function (id) {
       $(id).addEventListener("click", seguro("contrato"));
     });
-    ["btnPdfProc","btnPdfProc2"].forEach(function (id) {
+    ["btnPdfProc"].forEach(function (id) {
       $(id).addEventListener("click", seguro("procuracao"));
     });
 
-    ["btnPdfOrc","btnPdfOrc2"].forEach(function (id) {
+    ["btnPdfOrc"].forEach(function (id) {
       $(id).addEventListener("click", seguro("orcamento"));
     });
 
