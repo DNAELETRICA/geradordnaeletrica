@@ -155,8 +155,8 @@ input.i.invalid,select.i.invalid{border-color:var(--err)!important;background:#f
 .sheet .flow p.center{text-align:center}
 .sheet .flow table{width:100%;border-collapse:collapse;margin:6pt 0 9pt;font-size:10pt}
 .sheet .flow th,.sheet .flow td{border:1px solid #808c9c;padding:5pt 6pt;vertical-align:middle;text-align:left}
-.sheet .flow th{background:#a3a3a3;color:#111;font-weight:700}
-.sheet .flow tbody tr:nth-child(even) td{background:#f2f2f2}
+.sheet .flow th{background:#a3a3a3;color:#111;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sheet .flow tbody tr:nth-child(even) td{background:#f2f2f2;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .sheet .flow thead th{font-weight:700}
 .sheet .flow table.t-equip td.qt,.sheet .flow table.t-equip th.qt{width:24%;text-align:center}
 .sheet .flow table.t-pag th.c,.sheet .flow table.t-pag td.c{width:9%;text-align:center}
@@ -194,6 +194,7 @@ body.docmode .doc{zoom:1}
 body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
 
 /* ---------- impressão ---------- */
+*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
 @media print{
   @page{size:A4;margin:0}
   .topbar,.col-form,.preview-head,.foot-note,.toast{display:none!important}
@@ -994,6 +995,13 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
       var sh = document.createElement("div");
       sh.className = "sheet" + (tipo === "procuracao" ? " proc" : "");
       sh.innerHTML = arteHTML() + '<div class="flow">' + blocks.join("") + "</div>";
+      /* cores de tabela inline: garantem cor também no PDF (impressão nativa) */
+      sh.querySelectorAll("table thead th").forEach(function (th) {
+        th.style.background = "#a3a3a3"; th.style.color = "#111";
+      });
+      sh.querySelectorAll("table tbody tr").forEach(function (tr, idx) {
+        if (idx % 2 === 1) tr.querySelectorAll("td").forEach(function (td) { td.style.background = "#f2f2f2"; });
+      });
       frag.appendChild(sh);
     });
     return frag;
