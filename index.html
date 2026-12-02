@@ -135,12 +135,12 @@ input.i.invalid,select.i.invalid{border-color:var(--err)!important;background:#f
 
 /* ---------- sheet A4 ---------- */
 .sheet{position:relative;width:794px;height:1123px;background:#fff;overflow:hidden;margin:0 0 16px;box-shadow:0 6px 26px rgba(16,24,40,.16)}
-.sheet .flow{position:absolute;top:208px;left:113px;width:605px;bottom:86px;overflow:hidden;
+.sheet .flow{position:absolute;top:208px;left:75px;width:644px;bottom:86px;overflow:hidden;
   font-family:Arial,Helvetica,sans-serif;font-size:12pt;line-height:1.5;color:#111}
 .sheet.proc .flow{font-size:12pt}
-.sheet .flow h1.title{font-size:18pt;font-weight:400;text-align:justify;text-align-last:justify;
+.sheet .flow h1.title{font-size:22pt;font-weight:400;text-align:justify;text-align-last:justify;
   margin:0 0 120px;line-height:1.25;width:100%}
-.sheet .flow h1.title.big{font-size:18pt;font-weight:400;text-align:justify;text-align-last:justify;
+.sheet .flow h1.title.big{font-size:22pt;font-weight:400;text-align:justify;text-align-last:justify;
   margin:0 0 120px;line-height:1.25;width:100%}
 .sheet .flow h1.title.solo{text-align:center;text-align-last:center;margin-bottom:5em}
 .sheet .flow h1.title.solo::after{content:"" ;display:block;height:0}
@@ -148,11 +148,16 @@ input.i.invalid,select.i.invalid{border-color:var(--err)!important;background:#f
 .sheet .flow .sub{font-weight:700;margin:0 0 7pt;font-size:12pt}
 .sheet .flow h2.clause{font-size:12pt;font-weight:700;margin:8pt 0 4pt;line-height:1.3}
 .sheet .flow p{margin:0 0 6pt;text-align:justify;orphans:2;widows:2}
+.sheet .flow p.num{display:table;width:100%;table-layout:fixed}
+.sheet .flow p.num .n{display:table-cell;width:44px;vertical-align:top;white-space:nowrap;text-align:left}
+.sheet .flow p.num .tx{display:table-cell;text-align:justify}
 .sheet .flow p.li{margin:0 0 4pt;text-align:left}
 .sheet .flow p.center{text-align:center}
 .sheet .flow table{width:100%;border-collapse:collapse;margin:6pt 0 9pt;font-size:10pt}
 .sheet .flow th,.sheet .flow td{border:1px solid #808c9c;padding:5pt 6pt;vertical-align:middle;text-align:left}
-.sheet .flow th{background:#eef2f7;font-weight:700}
+.sheet .flow th{background:#a3a3a3;color:#111;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sheet .flow tbody tr:nth-child(even) td{background:#f2f2f2;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sheet .flow thead th{font-weight:700}
 .sheet .flow table.t-equip td.qt,.sheet .flow table.t-equip th.qt{width:24%;text-align:center}
 .sheet .flow table.t-pag th.c,.sheet .flow table.t-pag td.c{width:9%;text-align:center}
 .sheet .flow table.t-pag th.r,.sheet .flow table.t-pag td.r{width:23%;text-align:right}
@@ -189,6 +194,7 @@ body.docmode .doc{zoom:1}
 body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
 
 /* ---------- impressão ---------- */
+*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
 @media print{
   @page{size:A4;margin:0}
   .topbar,.col-form,.preview-head,.foot-note,.toast{display:none!important}
@@ -533,7 +539,7 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
       {t:"clause", s:[[false,"CLÁUSULA DÉCIMA TERCEIRA - FORO"]]},
       {t:"p", s:[[false,"13.1. Para dirimir quaisquer controvérsias oriundas do CONTRATO, as partes elegem o foro da comarca de {{foro_comarca}}."]]},
       {t:"p", s:[[false,"Por estarem assim justos e contratados, firmam o presente instrumento, em duas vias de igual teor e forma."]]},
-      {t:"p", s:[[false,"{{assinatura_local}}, {{data_extenso}}."]]},
+      {t:"p", s:[[false,"<br><br>{{assinatura_local}}, {{data_extenso}}."]]},
       {t:"sig2", s:[[true,"DNA ELÉTRICA ENERGIA SOLAR LTDA"],[true,"{{cli_nome}}"]]}
     ],
     orcamento: [
@@ -583,7 +589,7 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
       {t:"p", s:[[true,"PODER:"],[false," realizar todos os procedimentos e atos necessários para obter o cadastro do estabelecimento/residência do Outorgante, proceder eventuais reclamações formais junto à distribuidora, ouvidoria e/ou ANEEL, realizar transferências de titularidade de contas, assim como solicitar o acesso para efetivar a "],[true,"Geração Distribuída"],[false," com "],[true,"fonte solar fotovoltaica"],[false,", regulamentada pela Resolução Normativa (REN) — REN 482 de 17/04/2012 da ANEEL, com revisões dadas pela REN 517 de 11/12/2012 e REN 687 de 24/11/2015."]]},
       {t:"p", s:[[true,"OBJETIVO:"],[false," todos os poderes especificados nesta procuração destinam-se "],[true,"exclusivamente e especificamente"],[false," à defesa dos interesses do Outorgante junto esta distribuidora."]]},
       {t:"p", s:[[true,"VALIDADE:"],[false," 360 dias após assinatura."]]},
-      {t:"center", s:[[false,"{{assinatura_local}}, {{data_extenso}}"]]},
+      {t:"center", s:[[false,"<br><br>{{assinatura_local}}, {{data_extenso}}"]]},
       {t:"sig1", s:[[true,"{{proc_outorgante}}"]]}
     ]
   };
@@ -767,6 +773,7 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
   function rico(segs, V) {
     return segs.map(function (s) {
       var txt = esc(s[1]).replace(/\{\{(\w+)\}\}/g, function (m, k) { return esc(V[k] != null ? V[k] : m); });
+      txt = txt.replace(/&lt;br\s*\/?&gt;/g, "<br>");
       return s[0] ? "<strong>" + txt + "</strong>" : txt;
     }).join("");
   }
@@ -904,7 +911,13 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
       case "clause": return '<h2 class="clause">' + rico(b.s, V) + "</h2>";
       case "li":     return '<p class="li">' + rico(b.s, V) + "</p>";
       case "center": return '<p class="center">' + rico(b.s, V) + "</p>";
-      case "p":      return "<p>" + rico(b.s, V) + "</p>";
+      case "p":
+        var tP = rico(b.s, V);
+        var mP = tP.match(/^((?:\d+\.)+\d*\.?)\s*/);
+        if (mP && mP[1].length <= 10) {
+          return '<p class="num"><span class="n">' + mP[1] + "</span><span class=\"tx\">" + tP.slice(mP[0].length) + "</span></p>";
+        }
+        return "<p>" + tP + "</p>";
       case "h1": return '<h1 class="sec">' + rico(b.s, V) + "</h1>";
       case "h2": return '<h2 class="subsec">' + rico(b.s, V) + "</h2>";
       case "table_garantia": return tabelaGarantia();
@@ -941,7 +954,7 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
     meas.style.cssText = "position:absolute;left:-11000px;top:0;height:auto;overflow:visible;box-shadow:none;visibility:hidden";
     var flow = document.createElement("div");
     flow.className = "flow";
-    flow.style.cssText = "position:static;width:605px;height:auto;overflow:visible";
+    flow.style.cssText = "position:static;width:644px;height:auto;overflow:visible";
     meas.appendChild(flow);
     document.body.appendChild(meas);
 
@@ -982,6 +995,13 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
       var sh = document.createElement("div");
       sh.className = "sheet" + (tipo === "procuracao" ? " proc" : "");
       sh.innerHTML = arteHTML() + '<div class="flow">' + blocks.join("") + "</div>";
+      /* cores de tabela inline: garantem cor também no PDF (impressão nativa) */
+      sh.querySelectorAll("table thead th").forEach(function (th) {
+        th.style.background = "#a3a3a3"; th.style.color = "#111";
+      });
+      sh.querySelectorAll("table tbody tr").forEach(function (tr, idx) {
+        if (idx % 2 === 1) tr.querySelectorAll("td").forEach(function (td) { td.style.background = "#f2f2f2"; });
+      });
       frag.appendChild(sh);
     });
     return frag;
@@ -1255,7 +1275,7 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
       }
     }
   }
-  function docPara(runs, jc, sz) {
+  function docPara(runs, jc, sz, ind) {
     var r = "", i;
     if (!runs || !runs.length) runs = [{ t: "", b: false }];
     for (i = 0; i < runs.length; i++) {
@@ -1266,6 +1286,7 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
         "<w:t xml:space=\"preserve\">" + xesc(runs[i].t) + "</w:t></w:r>";
     }
     return "<w:p><w:pPr><w:spacing w:after=\"120\" w:line=\"360\" w:lineRule=\"auto\"/>" +
+      (ind ? "<w:ind w:left=\"" + ind.split(",")[0] + "\" w:hanging=\"" + ind.split(",")[1] + "\"/>" : "") +
       "<w:jc w:val=\"" + (jc || "both") + "\"/></w:pPr>" + r + "</w:p>";
   }
   function docTable(tb) {
@@ -1298,6 +1319,9 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
         } else if (el.classList && el.classList.contains("sigwrap")) {
           docRuns(el, false, out);
           body += docPara(out, "center", 24);
+        } else if (el.classList && el.classList.contains("num")) {
+          docRuns(el, false, out);
+          body += docPara(out, "both", 24, "720,720");
         } else {
           docRuns(el, false, out);
           if (out.length) body += docPara(out, "both", 24);
