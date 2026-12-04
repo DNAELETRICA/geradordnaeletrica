@@ -370,6 +370,21 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
           <label class="f" for="estrutura">Estrutura / tipo de telhado</label>
           <input class="i" id="estrutura" type="text" autocomplete="off" placeholder="Ex.: P/ TELHADO CERÂMICO">
         </div>
+        <div>
+          <label class="f" for="orientacaoTelhado">Orientação do telhado</label>
+          <select class="i" id="orientacaoTelhado">
+            <option value="">—</option>
+            <option value="0">Norte — 0%</option>
+            <option value="3">Nordeste / Noroeste — 3%</option>
+            <option value="8">Leste / Oeste — 8%</option>
+            <option value="16">Sudeste / Sudoeste — 16%</option>
+            <option value="24">Sul — 24%</option>
+          </select>
+        </div>
+        <div>
+          <label class="f" for="perdaGer">Perda de geração (%)</label>
+          <input class="i" id="perdaGer" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
+        </div>
         <div class="kwp">
           <span>Potência do sistema<br><em id="kwpCalc">— Wp × — painéis</em></span>
           <strong id="kwpOut">— kWp</strong>
@@ -572,6 +587,7 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
       {t:"h1", s:[[true,"SIMULAÇÃO DA FATURA DE ENERGIA"]]},
       {t:"table_faturas", s:[]},
       {t:"p", s:[[false,"A simulação considera a variação sazonal da geração e do consumo ao longo do ano — os meses de menor geração (outono/inverno) concentram o maior consumo — e o consumo anual estimado permanece abaixo da geração anual, gerando créditos de energia utilizáveis nos meses seguintes, conforme as regras de Geração Distribuída (REN 482/ANEEL)."]]},
+      {t:"obs_orc", s:[]},
       {t:"h1", s:[[true,"VALOR DA PROPOSTA E CONDIÇÕES DE PAGAMENTO"]]},
       {t:"h2", s:[[true,"Valor total do sistema: {{valor_total}} {{valor_extenso}}"]]},
       {t:"h2", s:[[true,"Condição de Pagamento: {{orc_condicao}} (conforme contrato)"]]},
@@ -610,7 +626,7 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
     valorTotal:"", obsOn:false, obs:"",
     assinaturaLocal:"Itaúna", dataAssinatura:"",
     pags:[{forma:"", desc:"", valor:""}],
-    outroNome:false, outorgNome:"", outorgDoc:""
+    outroNome:false, outorgNome:"", outorgDoc:"", orientacao:"", perdaGer:""
   };
   var S = JSON.parse(JSON.stringify(DEFAULTS));
 
@@ -817,7 +833,13 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
     FAT_CON = FAT_CON.map(function (v) { return v * k; });
   })();
 
-  function geracaoMediaMes() { var k = potenciaKwp(); return k ? k * 120 : 0; }
+  function perdaPct() {
+    var p = num(S.perdaGer);
+    if (!isFinite(p)) p = 0;
+    if (p < 0) p = 0; if (p > 100) p = 100;
+    return p;
+  }
+  function geracaoMediaMes() { var k = potenciaKwp(); return k ? k * 120 * (1 - perdaPct() / 100) : 0; }
 
   function hojeBR() {
     var d = new Date();
@@ -926,6 +948,11 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
       case "table_pag":   return tabelaPag();
       case "obs":
         if (S.obsOn && S.obs && S.obs.trim()) {
+          return '<div class="obs"><div class="obs-t">OBSERVAÇÃO</div>' + esc(S.obs.trim()).replace(/\n+/g, "<br>") + "</div>";
+        }
+        return "";
+      case "obs_orc":
+        if ((S.obs || "").trim()) {
           return '<div class="obs"><div class="obs-t">OBSERVAÇÃO</div>' + esc(S.obs.trim()).replace(/\n+/g, "<br>") + "</div>";
         }
         return "";
@@ -1185,7 +1212,7 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
       invMarca:"invMarca", invPot:"invPot", invQtd:"invQtd", painelMarca:"painelMarca", painelWp:"painelWp",
       painelQtd:"painelQtd", estrutura:"estrutura", valorTotal:"valorTotal", obs:"obs",
       assinaturaLocal:"assinaturaLocal", dataAssinatura:"dataAssinatura",
-      outroNome:"outorgNome", outroDoc:"outorgDoc"
+      outroNome:"outorgNome", outroDoc:"outorgDoc", perdaGer:"perdaGer"
     };
     if (map[id]) S[map[id]] = val;
   }
@@ -1221,6 +1248,8 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
     $("cardOutroNome").hidden = !S.outroNome;
     $("outroNome").value = S.outorgNome || "";
     $("outroDoc").value = S.outorgDoc || "";
+    $("orientacaoTelhado").value = S.orientacao || "";
+    $("perdaGer").value = S.perdaGer || "";
     $("chkObs").checked = !!S.obsOn;
     $("obsWrap").hidden = !S.obsOn;
     renderPags();
@@ -1461,7 +1490,7 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
     var ids = ["cliNome","cliLogradouro","cliNumero","cliCompl","cliBairro","cliCidade","cliUf",
       "instLogradouro","instNumero","instCompl","instBairro","instCidade","instUf",
       "invMarca","invPot","invQtd","painelMarca","painelWp","painelQtd","estrutura",
-      "valorTotal","obs","assinaturaLocal","dataAssinatura","outroNome","outroDoc"];
+      "valorTotal","obs","assinaturaLocal","dataAssinatura","outroNome","outroDoc","perdaGer"];
     ids.forEach(function (id) {
       var el = $(id);
       if (!el) return;
@@ -1469,6 +1498,11 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
         if (id === "valorTotal") maskMoney(el);
         if (id === "cliUf" || id === "instUf") el.value = el.value.toUpperCase().slice(0, 2);
         if (id === "outroDoc") el.value = maskDoc(el.value);
+        if (id === "perdaGer") {
+          var p_ = num(el.value);
+          if (p_ < 0) p_ = 0; if (p_ > 100) p_ = 100;
+          el.value = p_ ? String(p_).replace(".", ",") : "";
+        }
         el.classList.remove("invalid");
         onField(id, el.value);
         render(); saver();
@@ -1498,6 +1532,15 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
       $("cardInst").hidden = !this.checked;
       render(); saver();
       if (this.checked) $("instCep").focus();
+    });
+
+    $("orientacaoTelhado").addEventListener("change", function () {
+      S.orientacao = this.value;
+      if (this.value !== "") {
+        S.perdaGer = this.value;
+        $("perdaGer").value = num(this.value) ? String(num(this.value)).replace(".", ",") : "0";
+      }
+      render(); saver();
     });
 
     $("chkOutroNome").addEventListener("change", function () {
