@@ -132,6 +132,23 @@ input.i.invalid,select.i.invalid{border-color:var(--err)!important;background:#f
 .pdf-holder .sheet{margin:0!important;box-shadow:none!important}
 #paginate{position:absolute;left:-11000px;top:0;width:794px;zoom:1!important}
 
+/* ---------- portão de acesso (vendedores) ---------- */
+#gate{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(160deg,#0b3f2c 0%,#0d5c3f 55%,#0a4a34 100%)}
+#gate[hidden]{display:none}
+#gate .gate-card{background:#fff;border-radius:16px;box-shadow:0 18px 60px rgba(0,0,0,.35);
+  padding:34px 30px;width:min(92vw,380px);text-align:center}
+#gate .gate-logo{width:64px;height:64px;border-radius:50%;margin:0 auto 12px;background-size:cover;background-position:center}
+#gate h2{margin:0 0 4px;font-size:17px;color:#12312a}
+#gate p{margin:0 0 16px;font-size:12.5px;color:#5b6b66}
+#gate input{width:100%;box-sizing:border-box;padding:12px 14px;border:1.5px solid #cfd8d4;border-radius:10px;
+  font-size:15px;letter-spacing:1px;text-align:center;outline:none}
+#gate input:focus{border-color:#0d5c3f}
+#gate button{width:100%;margin-top:12px;padding:12px;border:0;border-radius:10px;background:#0d5c3f;color:#fff;
+  font-size:15px;font-weight:700;cursor:pointer}
+#gate button:hover{background:#0b4d34}
+#gate .gate-erro{margin-top:10px;font-size:13px;color:#c0392b;font-weight:600;min-height:18px}
+
 /* ---------- sheet A4 ---------- */
 .sheet{position:relative;width:794px;height:1123px;background:#fff;overflow:hidden;margin:0 0 16px;box-shadow:0 6px 26px rgba(16,24,40,.16)}
 .sheet .flow{position:absolute;top:208px;left:75px;width:644px;bottom:86px;overflow:hidden;
@@ -231,7 +248,19 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
   <p>Existem campos obrigatórios em branco. Volte à tela, preencha os campos destacados em vermelho e imprima novamente.</p>
 </div>
 
-<main class="wrap">
+<div id="gate" hidden>
+  <div class="gate-card">
+    <div class="gate-logo" id="gateLogo"></div>
+    <h2>DNA Elétrica Energia Solar</h2>
+    <p>Acesso restrito a vendedores autorizados</p>
+    <form id="gateForm" autocomplete="off">
+      <input type="password" id="gateCode" aria-label="Digite o código para entrar" autofocus>
+      <button type="submit" id="gateBtn">Entrar</button>
+      <div class="gate-erro" id="gateErro" role="alert"></div>
+    </form>
+  </div>
+</div>
+<main class="wrap" id="app">
   <aside class="col-form">
     <div class="legend">
       <span class="l1"><i></i>Campo a preencher</span>
@@ -343,7 +372,7 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
       <div class="card-b">
         <div class="full">
           <label class="f" for="invMarca">Marca do inversor <span class="req">*</span></label>
-          <input class="i" id="invMarca" type="text" autocomplete="off" placeholder="Ex.: SUNGROW">
+          <input class="i" id="invMarca" type="text" autocomplete="off" placeholder="Ex.: HUAWEI, SUNGROW...">
         </div>
         <div>
           <label class="f" for="invPot">Potência do inversor (kW) <span class="req">*</span></label>
@@ -640,6 +669,54 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
     outroNome:false, outorgNome:"", outorgDoc:"", orientacao:"", perdaGer:"", estruturaOutra:""
   };
   var S = JSON.parse(JSON.stringify(DEFAULTS));
+
+  /* ================= portão de acesso (vendedores) ================= */
+  var GATE_HASHES = ["48440aa69ae8d89981d66227df8ece8078e7987c06b5d21211d32e531bae0693", "fa742179bd16581daf26ef272307baa34f65c66fc8e8c65a97f5f5a5c9780f66", "41cec410115ab641aadf04c07ba36fe682b382ca50ba9d96d39110c19e61cf79", "18b9e237ee9fe973f5bef313b3ee0de06a38c70c7f699298550685327926c799", "8808fbcdeb5cd3f486a8ea5f363a10a27c4fa0f2ffa07c18d377f7568b3088b8", "f14bff9e8fa5a92bd7e4642ee274d310a156e697a72b83ed09cee7d9276a6ad3", "7b9ba6a0738b8603f581dd34f0b454f4dbaec272d0b88cb781ee1d3a4eec54a9", "bf42bf2bac736a623dc14d322e69813cbb364f3fb5c1b576a5038bf961a1fe54", "689e0816ef6d763898f243622a10164032157b96ad35e860aa998f99fe3b5ecb", "3ed5c2395e175509f368c6b0d22512de474e52d50a5612b6cdd7cfa0aea1e634", "bc533c3446d869606d0b6e0f16b174c5ae4c436b8c10ce181f305ddc6b939592", "331477e8cffaff13d6e462ba15ea32f6b1c77762ec3451108a47562550854db0", "8bdc54903d2f6161ff860dad82b7d46f74c528f1068620f37eaa92f186e4c819", "546659354c02056d668da5f9e5b3e4f9b25db5cbaf9b619bbce7dea15f264543"];
+  var GATE_KEY = "dna-gate-ok";
+
+  function hex(buf) {
+    return Array.prototype.map.call(new Uint8Array(buf), function (b) {
+      return ("0" + b.toString(16)).slice(-2);
+    }).join("");
+  }
+  function gateOK() { return sessionStorage.getItem(GATE_KEY) === "1"; }
+  function abrirApp() {
+    $("gate").hidden = true;
+    $("app").style.display = "";
+    hydrate();
+  }
+  function fecharApp() {
+    $("app").style.display = "none";
+    $("gate").hidden = false;
+    var c = $("gateCode");
+    c.value = "";
+    try { c.focus({preventScroll:true}); } catch (e) { c.focus(); }
+  }
+  async function entrar(code) {
+    var norm = String(code || "").trim();
+    if (!norm) { $("gateErro").textContent = "Código inválido"; return; }
+    var buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(norm));
+    var hh = hex(buf);
+    if (GATE_HASHES.indexOf(hh) === -1) {
+      $("gateErro").textContent = "Código inválido";
+      $("gateCode").value = "";
+      try { $("gateCode").focus({preventScroll:true}); } catch (e) {}
+      return;
+    }
+    sessionStorage.setItem(GATE_KEY, "1");
+    $("gateErro").textContent = "";
+    abrirApp();
+  }
+  (function initGate() {
+    var gl = $("gateLogo");
+    var mk = document.querySelector(".mark");
+    if (gl && mk) gl.style.backgroundImage = getComputedStyle(mk).backgroundImage;
+    $("gateForm").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      entrar($("gateCode").value);
+    });
+    if (gateOK()) abrirApp(); else fecharApp();
+  })();
 
   /* ================= helpers ================= */
   function esc(v) {
@@ -1570,6 +1647,7 @@ body.docmode .sheet{box-shadow:none;margin:0 auto 10px}
       S.obsOn = this.checked;
       $("obsWrap").hidden = !this.checked;
       if (this.checked) { $("obs").value = S.obs || ""; $("obs").focus(); }
+      else { S.obs = ""; $("obs").value = ""; }
       render(); saver();
     });
 
